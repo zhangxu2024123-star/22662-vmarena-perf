@@ -1,0 +1,847 @@
+{
+  "bench_config": {
+    "churn": {
+      "args": [
+        "churn",
+        "--n",
+        "8192",
+        "--ops",
+        "40000"
+      ],
+      "threshold": 5.0
+    },
+    "lookup": {
+      "args": [
+        "lookup",
+        "--n",
+        "8192",
+        "--ops",
+        "100000"
+      ],
+      "threshold": 8.0
+    }
+  },
+  "build": {
+    "benchmark_build_ok": true,
+    "commands": {
+      "baseline_benchmark": {
+        "argv": [
+          "cc",
+          "-O2",
+          "-std=c11",
+          "-pthread",
+          "-Iinclude",
+          "src/vm_index.c",
+          "/tmp/vmi_pkg_22662/22662/verifier/bench/bench.c",
+          "-o",
+          "/tmp/vma_verify_2g4kwau0/baseline_bench"
+        ],
+        "command": [
+          "cc",
+          "-O2",
+          "-std=c11",
+          "-pthread",
+          "-Iinclude",
+          "src/vm_index.c",
+          "/tmp/vmi_pkg_22662/22662/verifier/bench/bench.c",
+          "-o",
+          "/tmp/vma_verify_2g4kwau0/baseline_bench"
+        ],
+        "duration_s": 0.696175,
+        "exit_code": 0,
+        "ok": true,
+        "stderr_tail": "",
+        "stdout_tail": "",
+        "timed_out": false
+      },
+      "candidate_benchmark": {
+        "argv": [
+          "cc",
+          "-O2",
+          "-std=c11",
+          "-pthread",
+          "-Iinclude",
+          "-Isrc",
+          "src/vm_index.c",
+          "/tmp/vmi_pkg_22662/22662/verifier/bench/bench.c",
+          "-o",
+          "/tmp/vma_verify_2g4kwau0/candidate_bench"
+        ],
+        "command": [
+          "cc",
+          "-O2",
+          "-std=c11",
+          "-pthread",
+          "-Iinclude",
+          "-Isrc",
+          "src/vm_index.c",
+          "/tmp/vmi_pkg_22662/22662/verifier/bench/bench.c",
+          "-o",
+          "/tmp/vma_verify_2g4kwau0/candidate_bench"
+        ],
+        "duration_s": 0.819544,
+        "exit_code": 0,
+        "ok": true,
+        "stderr_tail": "",
+        "stdout_tail": "",
+        "timed_out": false
+      },
+      "candidate_warnings": [],
+      "correctness_fast": {
+        "argv": [
+          "cc",
+          "-O2",
+          "-std=c11",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Iinclude",
+          "-Isrc",
+          "src/vm_index.c",
+          "/tmp/vmi_pkg_22662/22662/verifier/tests/test_correctness.c",
+          "-pthread",
+          "-o",
+          "/tmp/vma_verify_2g4kwau0/correctness_fast"
+        ],
+        "command": [
+          "cc",
+          "-O2",
+          "-std=c11",
+          "-Wall",
+          "-Wextra",
+          "-Wpedantic",
+          "-Iinclude",
+          "-Isrc",
+          "src/vm_index.c",
+          "/tmp/vmi_pkg_22662/22662/verifier/tests/test_correctness.c",
+          "-pthread",
+          "-o",
+          "/tmp/vma_verify_2g4kwau0/correctness_fast"
+        ],
+        "duration_s": 1.559628,
+        "exit_code": 0,
+        "ok": true,
+        "stderr_tail": "",
+        "stdout_tail": "",
+        "timed_out": false
+      },
+      "correctness_sanitizer": {
+        "argv": [
+          "cc",
+          "-O1",
+          "-g",
+          "-std=c11",
+          "-fsanitize=address,undefined",
+          "-fno-omit-frame-pointer",
+          "-fno-sanitize-recover=all",
+          "-Iinclude",
+          "-Isrc",
+          "src/vm_index.c",
+          "/tmp/vmi_pkg_22662/22662/verifier/tests/test_correctness.c",
+          "-pthread",
+          "-o",
+          "/tmp/vma_verify_2g4kwau0/correctness_san"
+        ],
+        "command": [
+          "cc",
+          "-O1",
+          "-g",
+          "-std=c11",
+          "-fsanitize=address,undefined",
+          "-fno-omit-frame-pointer",
+          "-fno-sanitize-recover=all",
+          "-Iinclude",
+          "-Isrc",
+          "src/vm_index.c",
+          "/tmp/vmi_pkg_22662/22662/verifier/tests/test_correctness.c",
+          "-pthread",
+          "-o",
+          "/tmp/vma_verify_2g4kwau0/correctness_san"
+        ],
+        "duration_s": 2.471667,
+        "exit_code": 0,
+        "ok": true,
+        "stderr_tail": "",
+        "stdout_tail": "",
+        "timed_out": false
+      }
+    },
+    "correctness_build_ok": true,
+    "ok": true
+  },
+  "correctness": {
+    "fast": [
+      {
+        "case": "boundary",
+        "duration_s": 0.002861,
+        "exit_code": 0,
+        "ok": true,
+        "sanitizer_markers": [],
+        "seed_arg": null,
+        "stderr_tail": "boundary: checks=255 fails=0\n",
+        "stdout_tail": "CORRECTNESS_RESULT mode=boundary seed=2363888156894 checks=255 fails=0 result=PASS\n",
+        "summary": {
+          "checks": 255,
+          "fails": 0,
+          "mode": "boundary",
+          "result": "PASS",
+          "seed": 2363888156894
+        },
+        "timed_out": false
+      },
+      {
+        "case": "random",
+        "duration_s": 0.923509,
+        "exit_code": 0,
+        "ok": true,
+        "sanitizer_markers": [],
+        "seed_arg": 15111065706161422542,
+        "stderr_tail": "random: seed=15111065706161422542 checks=2690862 fails=0\n",
+        "stdout_tail": "CORRECTNESS_RESULT mode=random seed=15111065706161422542 checks=2690862 fails=0 result=PASS\n",
+        "summary": {
+          "checks": 2690862,
+          "fails": 0,
+          "mode": "random",
+          "result": "PASS",
+          "seed": 15111065706161422542
+        },
+        "timed_out": false
+      },
+      {
+        "case": "random",
+        "duration_s": 0.911218,
+        "exit_code": 0,
+        "ok": true,
+        "sanitizer_markers": [],
+        "seed_arg": 10723151782088096806,
+        "stderr_tail": "random: seed=10723151782088096806 checks=2792883 fails=0\n",
+        "stdout_tail": "CORRECTNESS_RESULT mode=random seed=10723151782088096806 checks=2792883 fails=0 result=PASS\n",
+        "summary": {
+          "checks": 2792883,
+          "fails": 0,
+          "mode": "random",
+          "result": "PASS",
+          "seed": 10723151782088096806
+        },
+        "timed_out": false
+      },
+      {
+        "case": "pattern",
+        "duration_s": 0.610656,
+        "exit_code": 0,
+        "ok": true,
+        "sanitizer_markers": [],
+        "seed_arg": null,
+        "stderr_tail": "pattern: checks=88098 fails=0\n",
+        "stdout_tail": "CORRECTNESS_RESULT mode=pattern seed=2363888156894 checks=88098 fails=0 result=PASS\n",
+        "summary": {
+          "checks": 88098,
+          "fails": 0,
+          "mode": "pattern",
+          "result": "PASS",
+          "seed": 2363888156894
+        },
+        "timed_out": false
+      },
+      {
+        "case": "concurrency",
+        "duration_s": 0.024088,
+        "exit_code": 0,
+        "ok": true,
+        "sanitizer_markers": [],
+        "seed_arg": 15111065706161422542,
+        "stderr_tail": "concurrency: checks=416058 fails=0\n",
+        "stdout_tail": "CORRECTNESS_RESULT mode=concurrency seed=15111065706161422542 checks=416058 fails=0 result=PASS\n",
+        "summary": {
+          "checks": 416058,
+          "fails": 0,
+          "mode": "concurrency",
+          "result": "PASS",
+          "seed": 15111065706161422542
+        },
+        "timed_out": false
+      }
+    ],
+    "ok": true,
+    "sanitizer": [
+      {
+        "case": "boundary",
+        "duration_s": 0.046115,
+        "exit_code": 0,
+        "ok": true,
+        "sanitizer_markers": [],
+        "seed_arg": null,
+        "stderr_tail": "boundary: checks=255 fails=0\n",
+        "stdout_tail": "CORRECTNESS_RESULT mode=boundary seed=2363888156894 checks=255 fails=0 result=PASS\n",
+        "summary": {
+          "checks": 255,
+          "fails": 0,
+          "mode": "boundary",
+          "result": "PASS",
+          "seed": 2363888156894
+        },
+        "timed_out": false
+      },
+      {
+        "case": "random",
+        "duration_s": 1.322064,
+        "exit_code": 0,
+        "ok": true,
+        "sanitizer_markers": [],
+        "seed_arg": 11400714817314378200,
+        "stderr_tail": "random: seed=11400714817314378200 checks=2750699 fails=0\n",
+        "stdout_tail": "CORRECTNESS_RESULT mode=random seed=11400714817314378200 checks=2750699 fails=0 result=PASS\n",
+        "summary": {
+          "checks": 2750699,
+          "fails": 0,
+          "mode": "random",
+          "result": "PASS",
+          "seed": 11400714817314378200
+        },
+        "timed_out": false
+      },
+      {
+        "case": "pattern",
+        "duration_s": 1.36768,
+        "exit_code": 0,
+        "ok": true,
+        "sanitizer_markers": [],
+        "seed_arg": null,
+        "stderr_tail": "pattern: checks=88098 fails=0\n",
+        "stdout_tail": "CORRECTNESS_RESULT mode=pattern seed=2363888156894 checks=88098 fails=0 result=PASS\n",
+        "summary": {
+          "checks": 88098,
+          "fails": 0,
+          "mode": "pattern",
+          "result": "PASS",
+          "seed": 2363888156894
+        },
+        "timed_out": false
+      },
+      {
+        "case": "concurrency",
+        "duration_s": 0.102075,
+        "exit_code": 0,
+        "ok": true,
+        "sanitizer_markers": [],
+        "seed_arg": 11400714817314378200,
+        "stderr_tail": "concurrency: checks=417465 fails=0\n",
+        "stdout_tail": "CORRECTNESS_RESULT mode=concurrency seed=11400714817314378200 checks=417465 fails=0 result=PASS\n",
+        "summary": {
+          "checks": 417465,
+          "fails": 0,
+          "mode": "concurrency",
+          "result": "PASS",
+          "seed": 11400714817314378200
+        },
+        "timed_out": false
+      }
+    ]
+  },
+  "environment": {
+    "affinity_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "cc": "cc",
+    "cc_version": "cc (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "cpu_count_logical": 8,
+    "cpu_model": "Intel(R) Xeon(R) CPU E5-2673 v4 @ 2.30GHz",
+    "machine": "x86_64",
+    "mem_total_kb": 16372284,
+    "platform": "Linux-5.15.0-78-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "release": "5.15.0-78-generic",
+    "system": "Linux",
+    "uname_machine": "x86_64",
+    "uname_release": "5.15.0-78-generic",
+    "uname_sysname": "Linux",
+    "uname_version": "#85-Ubuntu SMP Fri Jul 7 15:25:09 UTC 2023"
+  },
+  "error": "performance gate failed",
+  "finished_at": "2026-12-27T01:56:28.163368+00:00",
+  "passed": false,
+  "performance": {
+    "ok": false,
+    "p95_guard_factor": 0.6,
+    "pinned_cpu": 0,
+    "rounds": 5,
+    "scenarios": {
+      "churn": {
+        "base_samples": [
+          5463797595,
+          4873910259,
+          4925268329,
+          4760066917,
+          4773736855
+        ],
+        "baseline": {
+          "cv_percent": 5.853569696372565,
+          "max_ns": 5463797595.0,
+          "mean_ns": 4959355991.0,
+          "median_ns": 4873910259.0,
+          "min_ns": 4760066917.0,
+          "n": 5,
+          "p95_ns": 5463797595.0,
+          "samples_ns": [
+            5463797595,
+            4873910259,
+            4925268329,
+            4760066917,
+            4773736855
+          ],
+          "stdev_ns": 290299359.4244133
+        },
+        "baseline_digests": [
+          "9f588e38a258b753"
+        ],
+        "bench_args": [
+          "churn",
+          "--n",
+          "8192",
+          "--ops",
+          "40000"
+        ],
+        "candidate": {
+          "cv_percent": 5.881631502634252,
+          "max_ns": 5599501316.0,
+          "mean_ns": 5081055943.6,
+          "median_ns": 4985116193.0,
+          "min_ns": 4865502427.0,
+          "n": 5,
+          "p95_ns": 5599501316.0,
+          "samples_ns": [
+            5599501316,
+            5052995151,
+            4985116193,
+            4865502427,
+            4902164631
+          ],
+          "stdev_ns": 298848987.0452477
+        },
+        "candidate_digests": [
+          "9f588e38a258b753"
+        ],
+        "candidate_samples": [
+          5599501316,
+          5052995151,
+          4985116193,
+          4865502427,
+          4902164631
+        ],
+        "digest_match": true,
+        "median_gate": false,
+        "median_speedup_threshold": 5.0,
+        "ok": false,
+        "p95_gate": false,
+        "p95_speedup_threshold": 3.0,
+        "rounds": [
+          {
+            "baseline": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 5.471236,
+              "elapsed_ns": 5463797595,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 176294017,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 5287503578
+            },
+            "candidate": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 5.607543,
+              "elapsed_ns": 5599501316,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 426381534,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 5173119782
+            },
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "round": 0
+          },
+          {
+            "baseline": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 4.881816,
+              "elapsed_ns": 4873910259,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 209073066,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 4664837193
+            },
+            "candidate": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 5.060937,
+              "elapsed_ns": 5052995151,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 205679876,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 4847315275
+            },
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "round": 1
+          },
+          {
+            "baseline": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 4.933098,
+              "elapsed_ns": 4925268329,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 257112455,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 4668155874
+            },
+            "candidate": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 4.992753,
+              "elapsed_ns": 4985116193,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 211620648,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 4773495545
+            },
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "round": 2
+          },
+          {
+            "baseline": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 4.767858,
+              "elapsed_ns": 4760066917,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 183902468,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 4576164449
+            },
+            "candidate": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 4.873056,
+              "elapsed_ns": 4865502427,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 217117253,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 4648385174
+            },
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "round": 3
+          },
+          {
+            "baseline": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 4.781746,
+              "elapsed_ns": 4773736855,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 178393704,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 4595343151
+            },
+            "candidate": {
+              "digest": "9f588e38a258b753",
+              "duration_s": 4.91015,
+              "elapsed_ns": 4902164631,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 201390349,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 4700774282
+            },
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "round": 4
+          }
+        ],
+        "sample_ok": true,
+        "scenario": "churn",
+        "speedup_median": 0.9776924088236593,
+        "speedup_p95": 0.8704186290792185
+      },
+      "lookup": {
+        "base_samples": [
+          2103138141,
+          2123841361,
+          1489567907,
+          1369198869,
+          1344722445
+        ],
+        "baseline": {
+          "cv_percent": 23.371085714464456,
+          "max_ns": 2123841361.0,
+          "mean_ns": 1686093744.6,
+          "median_ns": 1489567907.0,
+          "min_ns": 1344722445.0,
+          "n": 5,
+          "p95_ns": 2123841361.0,
+          "samples_ns": [
+            2103138141,
+            2123841361,
+            1489567907,
+            1369198869,
+            1344722445
+          ],
+          "stdev_ns": 394058414.2766894
+        },
+        "baseline_digests": [
+          "446c71f9881b2553"
+        ],
+        "bench_args": [
+          "lookup",
+          "--n",
+          "8192",
+          "--ops",
+          "100000"
+        ],
+        "candidate": {
+          "cv_percent": 7.181726655892871,
+          "max_ns": 1536647317.0,
+          "mean_ns": 1401423360.0,
+          "median_ns": 1331920332.0,
+          "min_ns": 1325535696.0,
+          "n": 5,
+          "p95_ns": 1536647317.0,
+          "samples_ns": [
+            1536647317,
+            1482638124,
+            1330375331,
+            1325535696,
+            1331920332
+          ],
+          "stdev_ns": 100646395.00702952
+        },
+        "candidate_digests": [
+          "446c71f9881b2553"
+        ],
+        "candidate_samples": [
+          1536647317,
+          1482638124,
+          1330375331,
+          1325535696,
+          1331920332
+        ],
+        "digest_match": true,
+        "median_gate": false,
+        "median_speedup_threshold": 8.0,
+        "ok": false,
+        "p95_gate": false,
+        "p95_speedup_threshold": 4.8,
+        "rounds": [
+          {
+            "baseline": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 2.111004,
+              "elapsed_ns": 2103138141,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 479313024,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1623825117
+            },
+            "candidate": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 1.54387,
+              "elapsed_ns": 1536647317,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 226665896,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1309981421
+            },
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "round": 0
+          },
+          {
+            "baseline": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 2.133465,
+              "elapsed_ns": 2123841361,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 440761209,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1683080152
+            },
+            "candidate": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 1.48811,
+              "elapsed_ns": 1482638124,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 220373162,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1262264962
+            },
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "round": 1
+          },
+          {
+            "baseline": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 1.497026,
+              "elapsed_ns": 1489567907,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 223773042,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1265794865
+            },
+            "candidate": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 1.33727,
+              "elapsed_ns": 1330375331,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 183824538,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1146550793
+            },
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "round": 2
+          },
+          {
+            "baseline": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 1.375774,
+              "elapsed_ns": 1369198869,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 189385959,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1179812910
+            },
+            "candidate": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 1.332618,
+              "elapsed_ns": 1325535696,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 178181181,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1147354515
+            },
+            "order": [
+              "candidate",
+              "baseline"
+            ],
+            "round": 3
+          },
+          {
+            "baseline": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 1.35158,
+              "elapsed_ns": 1344722445,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 179295804,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1165426641
+            },
+            "candidate": {
+              "digest": "446c71f9881b2553",
+              "duration_s": 1.338615,
+              "elapsed_ns": 1331920332,
+              "exit_code": 0,
+              "ok": true,
+              "setup_ns": 176235351,
+              "stderr_tail": "",
+              "timed_out": false,
+              "work_ns": 1155684981
+            },
+            "order": [
+              "baseline",
+              "candidate"
+            ],
+            "round": 4
+          }
+        ],
+        "sample_ok": true,
+        "scenario": "lookup",
+        "speedup_median": 1.1183611145595156,
+        "speedup_p95": 0.9693622541235335
+      }
+    },
+    "seed": 2026122701
+  },
+  "rounds_requested": 5,
+  "scope": {
+    "candidate_sources": [
+      {
+        "bytes": 13625,
+        "path": "src/vm_index.c",
+        "sha256": "03477617127cdba94d2c32dc38e05a55d48c7942dca3841ab152749914c94155"
+      }
+    ],
+    "frozen_header_matches": true,
+    "frozen_manifest_used": true,
+    "header_sha256": "92cbd83de778f82c54a8641ec37a606504de05eda93d5a6dd711c5b88cf67b05",
+    "missing_frozen_files": [],
+    "modified_frozen_files": [],
+    "ok": true,
+    "submission": "/tmp/vmi_pkg_22662/22662/starter"
+  },
+  "seed": 2026122701,
+  "started_at": "2026-12-27T01:55:11.485903+00:00",
+  "submission": "/tmp/vmi_pkg_22662/22662/starter",
+  "task": "VMArena (order 22662) performance optimization in OS kernel domain",
+  "thresholds": {
+    "churn_median_speedup": 5.0,
+    "lookup_median_speedup": 8.0,
+    "p95_speedup": ">= 0.6 * median threshold relative to baseline median"
+  },
+  "verifier_version": "vmi-verifier-1.0",
+  "work_dir": null
+}

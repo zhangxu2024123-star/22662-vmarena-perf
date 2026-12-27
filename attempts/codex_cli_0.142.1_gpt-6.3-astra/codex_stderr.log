@@ -1,0 +1,7 @@
+node.exe : Reading additional input from stdin...
+At C:\Users\<user>\Documents\deepseek-harness\default-workspace\_b6_trial_codex_22662\launch_trial.ps1:5 char:1
++ & node 'D:\vueTemp\node\node_global\node_modules\@openai\codex\bin\co ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Reading additional input from stdin...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

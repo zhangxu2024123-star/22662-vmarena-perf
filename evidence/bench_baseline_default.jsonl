@@ -1,0 +1,2 @@
+{"scenario":"lookup","seed":1229782939736554716,"n":8192,"ops":200000,"setup_ns":444451717,"work_ns":2877392814,"elapsed_ns":3321844531,"digest":"c51c4b1f946921fa","area_count":8192,"ok":true}
+{"scenario":"churn","seed":2459565877446971375,"n":8192,"ops":80000,"setup_ns":179083554,"work_ns":13322471106,"elapsed_ns":13501554660,"digest":"bb82bfadec96c9c7","area_count":9733,"ok":true}

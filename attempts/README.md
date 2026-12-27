@@ -1,0 +1,6 @@
+# 22662 attempts — model-trial evidence
+
+
+## External real model trial — WorkBuddy / GLM-5.3-Flash (completed and PASS)
+
+`external_workbuddy_glm53flash_20261227/`: user-returned WorkBuddy / **GLM-5.3-Flash** independent trial. Returned originals unchanged (`22662_vmarena_solver_submission.zip`, `vm_index.patch`, `src/vm_index.c`, `workspace/`), original WorkBuddy transcript 890,654B/134lines archived (`workbuddy_glm_transcript.jsonl`, sha256 142378ac…), identity.json records session model `glm-5.3-flash`. Solver only had public starter/PROBLEM; honestly disclosed no local C compiler. Main Agent compiled/ran official VMArena verifier on Linux VM (gcc11.4, Ubuntu22.04): **exit0, passed=True**. Scope/frozen/build OK; ASan/UBSan/LSan correctness boundary 255/0, random 2,751,735/0, pattern 88,098/0, concurrency 426,278/0; fast multi-seed all pass; digest_match=True. **lookup 114.96× median (p95 guard 104.19×), churn 337.35× median (p95 guard 319.61×), all gates True.** Raw `verify_report.json` sha256 7f0c6af9… and `verify_console.log` are unchanged. This is real external model output + official evaluator score (single Flash-tier trial, not human review); internal Codex CLI alias trial in `codex_cli_0.142.1_gpt-6.3-astra/` remains supplementary.

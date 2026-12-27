@@ -1,0 +1,6 @@
+{"scenario":"lookup","seed":1229782939736554716,"n":8192,"ops":200000,"setup_ns":4588064,"work_ns":43304625,"elapsed_ns":47892689,"digest":"c51c4b1f946921fa","area_count":8192,"ok":true}
+{"scenario":"churn","seed":2459565877446971375,"n":8192,"ops":80000,"setup_ns":3729894,"work_ns":88562270,"elapsed_ns":92292164,"digest":"bb82bfadec96c9c7","area_count":9733,"ok":true}
+{"scenario":"lookup","seed":1229782939736554719,"n":8192,"ops":200000,"setup_ns":4497987,"work_ns":44014845,"elapsed_ns":48512832,"digest":"1dbb1310dd356736","area_count":8192,"ok":true}
+{"scenario":"churn","seed":2459565877446971372,"n":8192,"ops":80000,"setup_ns":3800103,"work_ns":92037128,"elapsed_ns":95837231,"digest":"442634b52b40f573","area_count":9670,"ok":true}
+{"scenario":"lookup","seed":1229782939736554718,"n":8192,"ops":200000,"setup_ns":4214026,"work_ns":41657648,"elapsed_ns":45871674,"digest":"bd2bb9c6cb4c09f8","area_count":8192,"ok":true}
+{"scenario":"churn","seed":2459565877446971373,"n":8192,"ops":80000,"setup_ns":3649492,"work_ns":87195130,"elapsed_ns":90844622,"digest":"45bc55cc8a9aefe8","area_count":9728,"ok":true}

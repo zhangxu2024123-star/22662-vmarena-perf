@@ -1,0 +1,15 @@
+{
+    "sha256":  {
+                   "include/vm_index.h":  "92cbd83de778f82c54a8641ec37a606504de05eda93d5a6dd711c5b88cf67b05",
+                   "bench/bench.c":  "474e5ed4c29cc35a6aa9107e1debedc5acf092a50c836ff56fa6544db3ef2c1c",
+                   "Makefile":  "53afcda5fc44cb69f999918d51ea67e7f660f56e644405dcd234af580e7e7c15",
+                   "tests/smoke_test.c":  "c12f7e5fd6b674875de55097df7f0297fba7c3e0e0cd6b206f90c533368da159"
+               },
+    "task":  "VMArena order 22662",
+    "files":  [
+                  "include/vm_index.h",
+                  "Makefile",
+                  "bench/bench.c",
+                  "tests/smoke_test.c"
+              ]
+}

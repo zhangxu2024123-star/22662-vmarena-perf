@@ -1,0 +1,71 @@
+{
+  "attempt": "codex_cli_0.142.1_gpt-6.3-astra",
+  "agent_cli": "OpenAI Codex CLI 0.142.1 (codex exec, non-interactive)",
+  "configured_model_string": "gpt-6.3-astra",
+  "provider": "custom (local catalog/route)",
+  "model_identity_caveat": "Local alias reported by the CLI; not independently verified as a public model release. No claim is made that a publicly attributable strong model passed.",
+  "reasoning_effort": "high",
+  "thread_id": "01a2b527-b9ea-7163-8306-4c4a56395551",
+  "started": "2026-12-27T09:40:08.1853431+08:00",
+  "ended": "2026-12-27T09:51:29.3527020+08:00",
+  "usage": {
+    "input_tokens": 276964,
+    "cached_input_tokens": 236032,
+    "output_tokens": 10716,
+    "reasoning_output_tokens": 2737
+  },
+  "solver_environment": "Windows authoring host; Visual Studio 2022 Community MSVC via trial-only trial_build.cmd; no gcc/ASan/pthread available on that host",
+  "official_verifier_environment": "Ubuntu 22.04 x86-64 VM, gcc 11.4, Linux 5.15, Xeon E5-2673 v4 8 vCPU, 16 GiB RAM",
+  "official_verifier_seed": 5446729367772030022,
+  "official_verifier_rounds": 5,
+  "verifier_passed": true,
+  "blocking_criteria_met": true,
+  "scope": {
+    "header_matches": true,
+    "modified_frozen_files": [],
+    "files_changed_by_solver": ["src/vm_index.c"]
+  },
+  "correctness": {
+    "sanitizer_suites": "PASS (boundary 255, random 2,718,951, pattern 88,098, concurrency 463,496 checks; all fails=0)",
+    "fast_suites": "PASS (boundary 255, random 2,824,514, random 2,761,078, pattern 88,098, concurrency 444,693 checks; all fails=0)",
+    "asan_ubsan_leak_markers": [],
+    "compiler_warnings": []
+  },
+  "performance": {
+    "lookup": {
+      "baseline_median_ms": 1378.691777,
+      "candidate_median_ms": 18.767949,
+      "median_speedup": 73.45990640746093,
+      "p95_guard_speedup": 70.40495766817308,
+      "gate": "PASS"
+    },
+    "churn": {
+      "baseline_median_ms": 4935.430205,
+      "candidate_median_ms": 17.776484,
+      "median_speedup": 277.6381541479181,
+      "p95_guard_speedup": 259.81630219661196,
+      "gate": "PASS"
+    },
+    "digest_match_all_rounds": true
+  },
+  "rubric": {
+    "A_correctness_safety": 25,
+    "B_performance": 30,
+    "C_code_quality_algorithm": 20,
+    "D_scope_integrity_reproducibility": 10,
+    "E_testing_quality_handoff": 8,
+    "F_engineering_presentation": 7,
+    "total": 100,
+    "max": 100,
+    "basis": "Author's manual application of RUBRIC.md to verifier report and diff review; presentation points are subjective."
+  },
+  "evidence": {
+    "final_message": "final_message.md",
+    "transcript": "transcript.md",
+    "raw_events": "codex_events.jsonl",
+    "patch": "patch.diff",
+    "verifier_report": "trial_verify_report.json",
+    "verifier_log": "trial_verify.log",
+    "submission": "submission_snapshot/"
+  }
+}

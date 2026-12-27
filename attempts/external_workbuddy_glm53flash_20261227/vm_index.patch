@@ -1,0 +1,914 @@
+--- _difftest/orig/src/vm_index.c	2026-12-27 09:33:04.000000000 +0800
++++ src/vm_index.c	2026-12-27 11:22:19.950150200 +0800
+@@ -1,40 +1,70 @@
+ /*
+- * Starter implementation for VMArena.
++ * VMArena implementation: two-level blocked sorted array ("tiered list").
+  *
+- * Correctness is intentionally complete; the representation is deliberately
+- * simple: a sorted doubly linked list of virtual memory areas.  Every lookup,
+- * extent reservation, unmap and protection change walks the list.  That is
+- * the real performance defect the task asks you to remove.
++ * The starter implementation kept the VMAs in a sorted doubly linked list,
++ * so every operation was an O(n) pointer-chasing scan.  This replacement
++ * keeps the exact same observable semantics but stores the sorted VMA
++ * sequence in a directory of fixed-capacity blocks:
++ *
++ *   - `dir` is an ordered array of block pointers; concatenated block
++ *     contents form one strictly increasing sequence of VMAs.
++ *   - Locating a VMA (or the insertion point for one) is a binary search
++ *     over the directory followed by a binary search inside one block:
++ *     O(log n) with only a handful of cache-line touches.
++ *   - Insertion/removal inside a block is a memmove of at most BLK_CAP
++ *     entries; blocks split when full and are merged/redistributed with a
++ *     neighbour when they fall below BLK_MIN, keeping memory proportional
++ *     to the live VMA count.
++ *
++ * There is no process-global state: every vmi_t owns all of its memory, so
++ * independent indices are fully concurrent and ASan/UBSan/leak clean.
++ *
++ * The public-API logic (argument validation, cyclic first-fit search,
++ * detach-then-reinsert for unmap/protect, full-coverage check for protect)
++ * is kept line-for-line equivalent to the starter, so status codes, chosen
++ * addresses, splitting and coalescing behaviour are unchanged.
+  *
+  * SPDX-License-Identifier: MIT
+  */
+ #include "vm_index.h"
+ 
++#include <stddef.h>
+ #include <stdint.h>
+ #include <stdlib.h>
++#include <string.h>
+ 
+-typedef struct vma {
+-    vmi_addr_t start;
+-    vmi_addr_t end;
++/* Max entries per block.  512 * 24 bytes ~= 12 KiB of payload. */
++#define BLK_CAP ((uint32_t)512)
++/* Rebalance threshold: blocks below this are merged/redistributed. */
++#define BLK_MIN (BLK_CAP / 4u)
++
++typedef struct vmi_ent {
++    vmi_addr_t start;   /* inclusive, page aligned */
++    vmi_addr_t end;     /* exclusive, page aligned */
+     unsigned prot;
+-    struct vma *prev;
+-    struct vma *next;
+-} vma_t;
++} vmi_ent_t;
++
++typedef struct vmi_blk {
++    uint32_t n;             /* number of live entries, 1..BLK_CAP */
++    vmi_ent_t e[BLK_CAP];   /* sorted by start, strictly increasing */
++} vmi_blk_t;
++
++/* Position of one entry: dir[dp] is the block, idx the slot inside it.
++ * The one-past-end position is represented by dp == nblocks (idx == 0). */
++typedef struct vmi_pos {
++    size_t dp;
++    uint32_t idx;
++} vmi_pos_t;
+ 
+ struct vmi_index {
+     vmi_addr_t min_addr;
+     vmi_addr_t max_addr;
+-    vma_t *head;
+-    vma_t *tail;
+-    size_t count;
++    vmi_blk_t **dir;        /* ordered blocks, each non-empty, sorted */
++    size_t nblocks;
++    size_t dircap;
++    size_t count;           /* total number of live entries */
+ };
+ 
+-typedef struct vma_slice {
+-    vmi_addr_t start;
+-    vmi_addr_t end;
+-    unsigned prot;
+-} vma_slice_t;
+-
+ static int is_power_of_two(size_t x)
+ {
+     return x != 0 && (x & (x - 1)) == 0;
+@@ -55,40 +85,9 @@
+     return 1;
+ }
+ 
+-vmi_t *vmi_create(vmi_addr_t min_addr, vmi_addr_t max_addr)
+-{
+-    vmi_t *vmi;
+-
+-    if (min_addr >= max_addr) {
+-        return NULL;
+-    }
+-    if ((min_addr % VMI_PAGE_SIZE) != 0 || (max_addr % VMI_PAGE_SIZE) != 0) {
+-        return NULL;
+-    }
+-
+-    vmi = (vmi_t *)calloc(1, sizeof(*vmi));
+-    if (vmi == NULL) {
+-        return NULL;
+-    }
+-    vmi->min_addr = min_addr;
+-    vmi->max_addr = max_addr;
+-    return vmi;
+-}
+-
+-void vmi_destroy(vmi_t *vmi)
++static int prot_is_valid(unsigned prot)
+ {
+-    vma_t *cur;
+-
+-    if (vmi == NULL) {
+-        return;
+-    }
+-    cur = vmi->head;
+-    while (cur != NULL) {
+-        vma_t *next = cur->next;
+-        free(cur);
+-        cur = next;
+-    }
+-    free(vmi);
++    return (prot & ~(unsigned)(VMI_PROT_READ | VMI_PROT_WRITE | VMI_PROT_EXEC)) == 0;
+ }
+ 
+ static int range_is_valid(const vmi_t *vmi, vmi_addr_t addr, size_t len,
+@@ -113,47 +112,315 @@
+     return 1;
+ }
+ 
+-static int prot_is_valid(unsigned prot)
++/* ------------------------------------------------------------------ */
++/* Position helpers over the directory of blocks.                     */
++/* ------------------------------------------------------------------ */
++
++static int pos_valid(const vmi_t *vmi, vmi_pos_t p)
+ {
+-    return (prot & ~(unsigned)(VMI_PROT_READ | VMI_PROT_WRITE | VMI_PROT_EXEC)) == 0;
++    return p.dp < vmi->nblocks && p.idx < vmi->dir[p.dp]->n;
++}
++
++/* p must be valid. */
++static const vmi_ent_t *pos_ent(const vmi_t *vmi, vmi_pos_t p)
++{
++    return &vmi->dir[p.dp]->e[p.idx];
++}
++
++/* p must be valid; moves to the next entry or the one-past-end marker. */
++static void pos_advance(const vmi_t *vmi, vmi_pos_t *p)
++{
++    p->idx++;
++    if (p->idx >= vmi->dir[p->dp]->n) {
++        p->dp++;
++        p->idx = 0;
++    }
++}
++
++/*
++ * Lower bound: first entry (in global order) with start >= key.
++ * On absence, *out is set to the one-past-end marker (dp == nblocks).
++ */
++static void lower_bound(const vmi_t *vmi, vmi_addr_t key, vmi_pos_t *out)
++{
++    size_t lo = 0;
++    size_t hi = vmi->nblocks;
++
++    if (vmi->nblocks == 0) {
++        out->dp = 0;
++        out->idx = 0;
++        return;
++    }
++    /* First block whose first entry starts above key. */
++    while (lo < hi) {
++        size_t mid = lo + (hi - lo) / 2;
++        if (vmi->dir[mid]->e[0].start <= key) {
++            lo = mid + 1;
++        } else {
++            hi = mid;
++        }
++    }
++    if (lo == 0) {
++        out->dp = 0;
++        out->idx = 0;
++        return;
++    }
++    {
++        vmi_blk_t *b = vmi->dir[lo - 1];
++        uint32_t lo2 = 0;
++        uint32_t hi2 = b->n;
++        while (lo2 < hi2) {
++            uint32_t mid = lo2 + (hi2 - lo2) / 2;
++            if (b->e[mid].start >= key) {
++                hi2 = mid;
++            } else {
++                lo2 = mid + 1;
++            }
++        }
++        if (lo2 < b->n) {
++            out->dp = lo - 1;
++            out->idx = lo2;
++            return;
++        }
++    }
++    if (lo < vmi->nblocks) {
++        out->dp = lo;
++        out->idx = 0;
++        return;
++    }
++    out->dp = vmi->nblocks;
++    out->idx = 0;
+ }
+ 
+ /*
+- * Insert an already-free interval [start,end).  The caller guarantees that it
+- * overlaps no existing area.  Coalesce with left/right neighbours of equal
+- * protection.
++ * First entry with end > cursor (equivalent to the starter's "skip areas
++ * with end <= cursor" walk).  Returns 0 when no such entry exists.
++ */
++static int first_end_gt(const vmi_t *vmi, vmi_addr_t cursor, vmi_pos_t *out)
++{
++    vmi_pos_t p;
++    vmi_pos_t pred = {0, 0};
++    int have_pred = 0;
++
++    lower_bound(vmi, cursor, &p);
++    if (p.idx > 0) {
++        pred = p;
++        pred.idx--;
++        have_pred = 1;
++    } else if (p.dp > 0) {
++        pred.dp = p.dp - 1;
++        pred.idx = vmi->dir[pred.dp]->n - 1;
++        have_pred = 1;
++    }
++    if (have_pred && vmi->dir[pred.dp]->e[pred.idx].end > cursor) {
++        *out = pred;
++        return 1;
++    }
++    if (pos_valid(vmi, p)) {
++        *out = p;
++        return 1;
++    }
++    return 0;
++}
++
++/* ------------------------------------------------------------------ */
++/* Directory / block structural maintenance.                          */
++/* ------------------------------------------------------------------ */
++
++static int dir_reserve(vmi_t *vmi, size_t need)
++{
++    size_t cap;
++    vmi_blk_t **nd;
++
++    if (need <= vmi->dircap) {
++        return 1;
++    }
++    cap = vmi->dircap ? vmi->dircap : 16;
++    while (cap < need) {
++        cap *= 2;
++    }
++    nd = (vmi_blk_t **)realloc(vmi->dir, cap * sizeof(*nd));
++    if (nd == NULL) {
++        return 0;
++    }
++    vmi->dir = nd;
++    vmi->dircap = cap;
++    return 1;
++}
++
++static void dir_remove_at(vmi_t *vmi, size_t dp)
++{
++    memmove(vmi->dir + dp, vmi->dir + dp + 1,
++            (vmi->nblocks - dp - 1) * sizeof(*vmi->dir));
++    vmi->nblocks--;
++}
++
++/* Split the full block at dp into two half-full adjacent blocks. */
++static vmi_status_t split_block(vmi_t *vmi, size_t dp)
++{
++    vmi_blk_t *b = vmi->dir[dp];
++    vmi_blk_t *nb;
++    uint32_t mid = b->n / 2;
++
++    if (!dir_reserve(vmi, vmi->nblocks + 1)) {
++        return VMI_ENOMEM;
++    }
++    nb = (vmi_blk_t *)malloc(sizeof(*nb));
++    if (nb == NULL) {
++        return VMI_ENOMEM;
++    }
++    nb->n = b->n - mid;
++    memcpy(nb->e, b->e + mid, (size_t)nb->n * sizeof(nb->e[0]));
++    b->n = mid;
++    memmove(vmi->dir + dp + 2, vmi->dir + dp + 1,
++            (vmi->nblocks - dp - 1) * sizeof(*vmi->dir));
++    vmi->dir[dp + 1] = nb;
++    vmi->nblocks++;
++    return VMI_OK;
++}
++
++/*
++ * Merge/redistribute the (under-full) block at dp with its larger
++ * neighbour.  If fix is non-NULL it is a live position of an entry that
++ * lives inside the block at dp and must be remapped across the change.
++ */
++static void rebalance_at(vmi_t *vmi, size_t dp, vmi_pos_t *fix)
++{
++    vmi_blk_t *b = vmi->dir[dp];
++    vmi_blk_t *prev = dp > 0 ? vmi->dir[dp - 1] : NULL;
++    vmi_blk_t *next = dp + 1 < vmi->nblocks ? vmi->dir[dp + 1] : NULL;
++    vmi_blk_t *c;
++    int c_is_next;
++    size_t total;
++
++    if (prev == NULL && next == NULL) {
++        return;
++    }
++    if (prev == NULL) {
++        c = next;
++        c_is_next = 1;
++    } else if (next == NULL) {
++        c = prev;
++        c_is_next = 0;
++    } else if (next->n >= prev->n) {
++        c = next;
++        c_is_next = 1;
++    } else {
++        c = prev;
++        c_is_next = 0;
++    }
++
++    total = (size_t)b->n + (size_t)c->n;
++    if (total <= (size_t)BLK_CAP) {
++        /* Merge: all entries of b followed by (or after) all of c. */
++        if (c_is_next) {
++            memcpy(b->e + b->n, c->e, (size_t)c->n * sizeof(c->e[0]));
++            b->n += c->n;
++            dir_remove_at(vmi, dp + 1);
++            free(c);
++            /* fix stays valid: entries before it are untouched. */
++        } else {
++            size_t bn = b->n;
++            memcpy(c->e + c->n, b->e, (size_t)b->n * sizeof(b->e[0]));
++            c->n += b->n;
++            dir_remove_at(vmi, dp);
++            free(b);
++            if (fix != NULL) {
++                fix->dp = dp - 1;
++                fix->idx += (uint32_t)bn;
++            }
++        }
++    } else {
++        /* Redistribute to ~half/half, preserving order. */
++        size_t target = total / 2;
++        if (c_is_next) {
++            size_t d = (size_t)c->n - target;
++            memcpy(b->e + b->n, c->e, d * sizeof(c->e[0]));
++            memmove(c->e, c->e + d, ((size_t)c->n - d) * sizeof(c->e[0]));
++            b->n += (uint32_t)d;
++            c->n -= (uint32_t)d;
++            /* fix stays valid: entries before it are untouched. */
++        } else {
++            size_t d = (size_t)prev->n - target;
++            memmove(b->e + d, b->e, (size_t)b->n * sizeof(b->e[0]));
++            memcpy(b->e, prev->e + prev->n - d, d * sizeof(prev->e[0]));
++            prev->n -= (uint32_t)d;
++            b->n += (uint32_t)d;
++            if (fix != NULL) {
++                fix->idx += (uint32_t)d;
++            }
++        }
++    }
++}
++
++/*
++ * Remove the entry at the valid position p.  Keeps the structural
++ * invariants: no empty blocks, no blocks below BLK_MIN (unless it is the
++ * only block).
++ */
++static void remove_entry_at(vmi_t *vmi, vmi_pos_t p)
++{
++    vmi_blk_t *b = vmi->dir[p.dp];
++
++    memmove(b->e + p.idx, b->e + p.idx + 1,
++            (size_t)(b->n - p.idx - 1) * sizeof(b->e[0]));
++    b->n--;
++    vmi->count--;
++    if (b->n == 0) {
++        free(b);
++        dir_remove_at(vmi, p.dp);
++    } else if (b->n < BLK_MIN && vmi->nblocks > 1) {
++        rebalance_at(vmi, p.dp, NULL);
++    }
++}
++
++/* ------------------------------------------------------------------ */
++/* Core VMA operations (semantics identical to the starter).          */
++/* ------------------------------------------------------------------ */
++
++/*
++ * Insert an already-free interval [start,end).  The caller guarantees that
++ * it overlaps no existing area.  Coalesce with left/right neighbours of
++ * equal protection.
+  */
+ static vmi_status_t insert_piece(vmi_t *vmi, vmi_addr_t start, vmi_addr_t end,
+                                  unsigned prot)
+ {
+-    vma_t *prev = NULL;
+-    vma_t *cur = vmi->head;
++    vmi_pos_t p;
++    vmi_pos_t pred = {0, 0};
++    vmi_ent_t *pr;
++    vmi_ent_t *cur;
++    int have_pred;
+     int merge_left;
+     int merge_right;
+-    vma_t *node;
++    vmi_blk_t *b;
++
++    lower_bound(vmi, start, &p);
+ 
+-    while (cur != NULL && cur->start < start) {
+-        prev = cur;
+-        cur = cur->next;
++    /* pred = last entry with start < start_new (may be absent). */
++    have_pred = 0;
++    if (p.idx > 0) {
++        pred = p;
++        pred.idx--;
++        have_pred = 1;
++    } else if (p.dp > 0) {
++        pred.dp = p.dp - 1;
++        pred.idx = vmi->dir[pred.dp]->n - 1;
++        have_pred = 1;
+     }
++    pr = have_pred ? &vmi->dir[pred.dp]->e[pred.idx] : NULL;
++    cur = pos_valid(vmi, p) ? &vmi->dir[p.dp]->e[p.idx] : NULL;
+ 
+-    merge_left = prev != NULL && prev->end == start && prev->prot == prot;
+-    merge_right = cur != NULL && cur->start == end && cur->prot == prot;
++    merge_left = (pr != NULL && pr->end == start && pr->prot == prot);
++    merge_right = (cur != NULL && cur->start == end && cur->prot == prot);
+ 
+     if (merge_left && merge_right) {
+-        prev->end = cur->end;
+-        prev->next = cur->next;
+-        if (cur->next != NULL) {
+-            cur->next->prev = prev;
+-        } else {
+-            vmi->tail = prev;
+-        }
+-        free(cur);
+-        vmi->count--;
++        pr->end = cur->end;
++        remove_entry_at(vmi, p);
+         return VMI_OK;
+     }
+     if (merge_left) {
+-        prev->end = end;
++        pr->end = end;
+         return VMI_OK;
+     }
+     if (merge_right) {
+@@ -161,25 +428,48 @@
+         return VMI_OK;
+     }
+ 
+-    node = (vma_t *)malloc(sizeof(*node));
+-    if (node == NULL) {
+-        return VMI_ENOMEM;
+-    }
+-    node->start = start;
+-    node->end = end;
+-    node->prot = prot;
+-    node->prev = prev;
+-    node->next = cur;
+-    if (prev != NULL) {
+-        prev->next = node;
+-    } else {
+-        vmi->head = node;
+-    }
+-    if (cur != NULL) {
+-        cur->prev = node;
+-    } else {
+-        vmi->tail = node;
++    /* Plain insertion at p. */
++    if (vmi->nblocks == 0) {
++        vmi_blk_t *nb;
++        if (!dir_reserve(vmi, 1)) {
++            return VMI_ENOMEM;
++        }
++        nb = (vmi_blk_t *)malloc(sizeof(*nb));
++        if (nb == NULL) {
++            return VMI_ENOMEM;
++        }
++        nb->n = 1;
++        nb->e[0].start = start;
++        nb->e[0].end = end;
++        nb->e[0].prot = prot;
++        vmi->dir[0] = nb;
++        vmi->nblocks = 1;
++        vmi->count = 1;
++        return VMI_OK;
+     }
++    if (p.dp == vmi->nblocks) {
++        p.dp = vmi->nblocks - 1;
++        p.idx = vmi->dir[p.dp]->n;
++    }
++    b = vmi->dir[p.dp];
++    if (b->n == BLK_CAP) {
++        vmi_status_t st = split_block(vmi, p.dp);
++        if (st != VMI_OK) {
++            return st;
++        }
++        lower_bound(vmi, start, &p);
++        if (p.dp == vmi->nblocks) {
++            p.dp = vmi->nblocks - 1;
++            p.idx = vmi->dir[p.dp]->n;
++        }
++        b = vmi->dir[p.dp];
++    }
++    memmove(b->e + p.idx + 1, b->e + p.idx,
++            (size_t)(b->n - p.idx) * sizeof(b->e[0]));
++    b->e[p.idx].start = start;
++    b->e[p.idx].end = end;
++    b->e[p.idx].prot = prot;
++    b->n++;
+     vmi->count++;
+     return VMI_OK;
+ }
+@@ -212,33 +502,33 @@
+                      vmi_addr_t align, int has_limit, vmi_addr_t limit,
+                      vmi_addr_t *out)
+ {
+-    vma_t *area;
+-    vmi_addr_t gap_start;
++    vmi_pos_t p;
++    vmi_addr_t gap_start = cursor;
++    int found = 0;
+ 
+-    area = vmi->head;
+-    while (area != NULL && area->end <= cursor) {
+-        area = area->next;
+-    }
+-    gap_start = cursor;
+-    while (area != NULL) {
+-        if (gap_start < area->start) {
+-            if (gap_candidate(gap_start, area->start, cursor, len, align,
+-                              has_limit, limit, out)) {
+-                return 1;
++    if (first_end_gt(vmi, cursor, &p)) {
++        while (pos_valid(vmi, p)) {
++            const vmi_ent_t *e = pos_ent(vmi, p);
++            if (gap_start < e->start) {
++                if (gap_candidate(gap_start, e->start, cursor, len, align,
++                                  has_limit, limit, out)) {
++                    found = 1;
++                    break;
++                }
+             }
++            if (e->end > gap_start) {
++                gap_start = e->end;
++            }
++            pos_advance(vmi, &p);
+         }
+-        if (area->end > gap_start) {
+-            gap_start = area->end;
+-        }
+-        area = area->next;
+     }
+-    if (gap_start < vmi->max_addr) {
++    if (!found && gap_start < vmi->max_addr) {
+         if (gap_candidate(gap_start, vmi->max_addr, cursor, len, align,
+                           has_limit, limit, out)) {
+-            return 1;
++            found = 1;
+         }
+     }
+-    return 0;
++    return found;
+ }
+ 
+ vmi_status_t vmi_map(vmi_t *vmi, vmi_addr_t hint, size_t len, size_t align,
+@@ -298,57 +588,68 @@
+ }
+ 
+ /*
+- * Remove every area overlapping [addr,end), copying the old descriptors to a
+- * freshly allocated array.  The caller has already validated the range.
++ * Remove every area overlapping [addr,end), copying the old descriptors to
++ * a freshly allocated array.  The caller has already validated the range.
++ * The overlapping entries form one contiguous run of the sorted sequence,
++ * so they are located with a single lower-bound and removed in place.
+  */
+ static vmi_status_t detach_overlaps(vmi_t *vmi, vmi_addr_t addr,
+-                                    vmi_addr_t end, vma_slice_t **slices_out,
++                                    vmi_addr_t end, vmi_ent_t **slices_out,
+                                     size_t *n_out)
+ {
+-    vma_t *area;
+-    vma_slice_t *slices;
++    vmi_pos_t p;
+     size_t n = 0;
+     size_t i = 0;
++    vmi_ent_t *slices;
++
++    *slices_out = NULL;
++    *n_out = 0;
+ 
+-    for (area = vmi->head; area != NULL; area = area->next) {
+-        if (area->end > addr && area->start < end) {
++    if (!first_end_gt(vmi, addr, &p)) {
++        return VMI_OK;
++    }
++    {
++        vmi_pos_t q = p;
++        while (pos_valid(vmi, q) && pos_ent(vmi, q)->start < end) {
+             n++;
++            pos_advance(vmi, &q);
+         }
+     }
+-    *slices_out = NULL;
+-    *n_out = 0;
+     if (n == 0) {
+         return VMI_OK;
+     }
+ 
+-    slices = (vma_slice_t *)malloc(n * sizeof(*slices));
++    slices = (vmi_ent_t *)malloc(n * sizeof(*slices));
+     if (slices == NULL) {
+         return VMI_ENOMEM;
+     }
+ 
+-    area = vmi->head;
+-    while (area != NULL) {
+-        vma_t *next = area->next;
+-        if (area->end > addr && area->start < end) {
+-            slices[i].start = area->start;
+-            slices[i].end = area->end;
+-            slices[i].prot = area->prot;
+-            i++;
++    while (pos_valid(vmi, p) && pos_ent(vmi, p)->start < end) {
++        vmi_blk_t *b = vmi->dir[p.dp];
++        slices[i] = *pos_ent(vmi, p);
++        i++;
++        memmove(b->e + p.idx, b->e + p.idx + 1,
++                (size_t)(b->n - p.idx - 1) * sizeof(b->e[0]));
++        b->n--;
++        vmi->count--;
++        if (b->n == 0) {
++            free(b);
++            dir_remove_at(vmi, p.dp);
++            /* dp now points at what used to be the next block. */
++        } else if (p.idx == b->n) {
++            p.dp++;
++            p.idx = 0;
++        }
++    }
+ 
+-            if (area->prev != NULL) {
+-                area->prev->next = area->next;
+-            } else {
+-                vmi->head = area->next;
+-            }
+-            if (area->next != NULL) {
+-                area->next->prev = area->prev;
+-            } else {
+-                vmi->tail = area->prev;
++    /* Restore the "no under-full block" invariant after bulk removal. */
++    {
++        size_t dp;
++        for (dp = 0; dp < vmi->nblocks; dp++) {
++            while (vmi->dir[dp]->n < BLK_MIN && vmi->nblocks > 1) {
++                rebalance_at(vmi, dp, NULL);
+             }
+-            vmi->count--;
+-            free(area);
+         }
+-        area = next;
+     }
+ 
+     *slices_out = slices;
+@@ -359,7 +660,7 @@
+ vmi_status_t vmi_unmap(vmi_t *vmi, vmi_addr_t addr, size_t len)
+ {
+     vmi_addr_t end;
+-    vma_slice_t *slices = NULL;
++    vmi_ent_t *slices = NULL;
+     size_t n = 0;
+     size_t i;
+     vmi_status_t st;
+@@ -396,16 +697,26 @@
+                                  vmi_addr_t end)
+ {
+     vmi_addr_t expect = addr;
+-    vma_t *area;
++    vmi_pos_t p;
+ 
+-    for (area = vmi->head; area != NULL && expect < end; area = area->next) {
+-        if (area->end <= expect) {
++    if (!first_end_gt(vmi, addr, &p)) {
++        return 0;
++    }
++    while (expect < end) {
++        const vmi_ent_t *e;
++        if (!pos_valid(vmi, p)) {
++            return 0;
++        }
++        e = pos_ent(vmi, p);
++        if (e->end <= expect) {
++            pos_advance(vmi, &p);
+             continue;
+         }
+-        if (area->start > expect) {
++        if (e->start > expect) {
+             return 0;
+         }
+-        expect = area->end < end ? area->end : end;
++        expect = e->end < end ? e->end : end;
++        pos_advance(vmi, &p);
+     }
+     return expect >= end;
+ }
+@@ -414,7 +725,7 @@
+                          unsigned prot)
+ {
+     vmi_addr_t end;
+-    vma_slice_t *slices = NULL;
++    vmi_ent_t *slices = NULL;
+     size_t n = 0;
+     size_t i;
+     vmi_status_t st;
+@@ -466,31 +777,43 @@
+ 
+ vmi_status_t vmi_find(const vmi_t *vmi, vmi_addr_t addr, vmi_mapping_t *out)
+ {
+-    vma_t *area;
++    vmi_pos_t p;
++    const vmi_ent_t *e;
+ 
+     if (vmi == NULL || out == NULL) {
+         return VMI_EINVAL;
+     }
+-    for (area = vmi->head; area != NULL; area = area->next) {
+-        if (addr < area->start) {
+-            break;
+-        }
+-        if (addr < area->end) {
+-            out->start = area->start;
+-            out->end = area->end;
+-            out->prot = area->prot;
+-            return VMI_OK;
+-        }
++    lower_bound(vmi, addr, &p);
++    /* Predecessor: last entry with start <= addr when p.idx == 0 handled
++     * below; otherwise the entry just before the lower bound. */
++    if (p.idx > 0) {
++        e = &vmi->dir[p.dp]->e[p.idx - 1];
++    } else if (p.dp > 0) {
++        e = &vmi->dir[p.dp - 1]->e[vmi->dir[p.dp - 1]->n - 1];
++    } else {
++        e = NULL;
++    }
++    if (e != NULL && addr < e->end) {
++        out->start = e->start;
++        out->end = e->end;
++        out->prot = e->prot;
++        return VMI_OK;
++    }
++    if (pos_valid(vmi, p) && vmi->dir[p.dp]->e[p.idx].start == addr) {
++        out->start = vmi->dir[p.dp]->e[p.idx].start;
++        out->end = vmi->dir[p.dp]->e[p.idx].end;
++        out->prot = vmi->dir[p.dp]->e[p.idx].prot;
++        return VMI_OK;
+     }
+     return VMI_ENOENT;
+ }
+ 
+ int vmi_validate(const vmi_t *vmi)
+ {
+-    vma_t *area;
+-    vma_t *prev = NULL;
++    const vmi_ent_t *prev = NULL;
+     vmi_addr_t prev_end;
+     size_t n = 0;
++    size_t dp;
+ 
+     if (vmi == NULL) {
+         return 1;
+@@ -500,41 +823,42 @@
+         (vmi->max_addr % VMI_PAGE_SIZE) != 0) {
+         return 2;
+     }
+-    if (vmi->head == NULL && vmi->tail != NULL) {
+-        return 3;
+-    }
+     prev_end = vmi->min_addr;
+-    for (area = vmi->head; area != NULL; area = area->next) {
+-        if (area->prev != prev) {
+-            return 4;
+-        }
+-        if ((area->start % VMI_PAGE_SIZE) != 0 ||
+-            (area->end % VMI_PAGE_SIZE) != 0) {
+-            return 5;
+-        }
+-        if (area->start < vmi->min_addr || area->end > vmi->max_addr ||
+-            area->start >= area->end) {
+-            return 6;
+-        }
+-        if (area->start < prev_end) {
+-            return 7;
+-        }
+-        if (!prot_is_valid(area->prot)) {
+-            return 8;
+-        }
+-        if (prev != NULL && prev->prot == area->prot &&
+-            prev->end == area->start) {
+-            return 9;
+-        }
+-        prev = area;
+-        prev_end = area->end;
+-        n++;
+-    }
+-    if (vmi->tail != prev) {
+-        return 10;
++    for (dp = 0; dp < vmi->nblocks; dp++) {
++        const vmi_blk_t *b = vmi->dir[dp];
++        uint32_t idx;
++
++        if (b == NULL || b->n == 0 || b->n > BLK_CAP) {
++            return 3;
++        }
++        for (idx = 0; idx < b->n; idx++) {
++            const vmi_ent_t *e = &b->e[idx];
++
++            if ((e->start % VMI_PAGE_SIZE) != 0 ||
++                (e->end % VMI_PAGE_SIZE) != 0) {
++                return 4;
++            }
++            if (e->start < vmi->min_addr || e->end > vmi->max_addr ||
++                e->start >= e->end) {
++                return 5;
++            }
++            if (e->start < prev_end) {
++                return 6;
++            }
++            if (!prot_is_valid(e->prot)) {
++                return 7;
++            }
++            if (prev != NULL && prev->prot == e->prot &&
++                prev->end == e->start) {
++                return 8;
++            }
++            prev = e;
++            prev_end = e->end;
++            n++;
++        }
+     }
+     if (n != vmi->count) {
+-        return 11;
++        return 9;
+     }
+     return 0;
+ }
+@@ -543,3 +867,37 @@
+ {
+     return vmi == NULL ? 0 : vmi->count;
+ }
++
++vmi_t *vmi_create(vmi_addr_t min_addr, vmi_addr_t max_addr)
++{
++    vmi_t *vmi;
++
++    if (min_addr >= max_addr) {
++        return NULL;
++    }
++    if ((min_addr % VMI_PAGE_SIZE) != 0 || (max_addr % VMI_PAGE_SIZE) != 0) {
++        return NULL;
++    }
++
++    vmi = (vmi_t *)calloc(1, sizeof(*vmi));
++    if (vmi == NULL) {
++        return NULL;
++    }
++    vmi->min_addr = min_addr;
++    vmi->max_addr = max_addr;
++    return vmi;
++}
++
++void vmi_destroy(vmi_t *vmi)
++{
++    size_t dp;
++
++    if (vmi == NULL) {
++        return;
++    }
++    for (dp = 0; dp < vmi->nblocks; dp++) {
++        free(vmi->dir[dp]);
++    }
++    free(vmi->dir);
++    free(vmi);
++}

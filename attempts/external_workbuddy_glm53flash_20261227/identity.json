@@ -1,0 +1,21 @@
+{
+  "source": "WorkBuddy desktop local session DB",
+  "session_id": "839511a0-9cc9-4858-96a6-2dd1895f82ae",
+  "cwd": "C:/Users/ZhangXu/WorkBuddy/2026-12-27-11-00-58",
+  "title": "C11 内核VMA索引性能优化题",
+  "status": "completed",
+  "mode": "craft",
+  "model": "glm-5.3-flash",
+  "thought_level": "high",
+  "transport": "local",
+  "created_at_unix_ms": 1798340458746,
+  "updated_at_unix_ms": 1798341832415,
+  "observed_model_labels": [
+    "glm-5.3-flash",
+    "GLM-5.3-Flash"
+  ],
+  "transcript_sha256": "142378ac6717f0ceb756965bc4eb48fe381213004fffe5c34629dc0f63fd0549",
+  "transcript_bytes": 890654,
+  "transcript_lines": 134,
+  "identity_caveat": "Model string from local WorkBuddy session metadata and transcript labels; not upstream API signature. User stated GLM-5.3-Flash."
+}

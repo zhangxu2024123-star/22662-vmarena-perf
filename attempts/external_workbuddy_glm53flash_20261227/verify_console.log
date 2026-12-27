@@ -1,0 +1,22 @@
+report: /home/ops/b2_22662_external_audit/verify_report.json
+========================================================================
+VMArena verifier vmi-verifier-1.0  submission=/home/ops/b2_22662_external_audit/external_workbuddy_glm53flash_20261227/workspace
+seed=2524453873744777456 rounds=5
+scope_ok=True header_matches=True modified_frozen=[]
+build_ok=True
+correctness/sanitizer/boundary: ok=True checks=255 fails=0 duration=0.047803s
+correctness/sanitizer/random: ok=True checks=2751735 fails=0 duration=1.199037s
+correctness/sanitizer/pattern: ok=True checks=88098 fails=0 duration=0.871295s
+correctness/sanitizer/concurrency: ok=True checks=426278 fails=0 duration=0.147334s
+correctness/fast/boundary: ok=True checks=255 fails=0 duration=0.003046s
+correctness/fast/random: ok=True checks=2766469 fails=0 duration=0.47701s
+correctness/fast/random: ok=True checks=2689568 fails=0 duration=0.469395s
+correctness/fast/pattern: ok=True checks=88098 fails=0 duration=0.085195s
+correctness/fast/concurrency: ok=True checks=426927 fails=0 duration=0.021403s
+perf/lookup: ok=True digest=True median_speedup=114.96152030924252 p95_speedup=104.18660626792125 median_gate=True p95_gate=True
+  baseline median=1519960062ns p95=2014585165ns cv=19.71%
+  candidate median=13221468ns p95=14588824ns cv=6.15%
+perf/churn: ok=True digest=True median_speedup=337.3499863043524 p95_speedup=319.6106396954329 median_gate=True p95_gate=True
+  baseline median=5043383982ns p95=5635055315ns cv=7.33%
+  candidate median=14950005ns p95=15779775ns cv=4.43%
+PASSED=True

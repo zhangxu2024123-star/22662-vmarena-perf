@@ -1,0 +1,28 @@
+﻿=== starter passed False seed 2026122701 rounds 5
+lookup median_speedup 1.1183611145595156 p95_speedup 0.9693622541235335 base_median_ms 1489.567907 base_p95_ms 2123.841361 base_min 1344.722445 base_max 2123.841361 base_cv 23.371085714464456
+   cand_median_ms 1331.920332 cand_p95_ms 1536.647317 cand_min 1325.535696 cand_max 1536.647317 cand_cv 7.181726655892871 digest True
+   base_samples_ms [2103.138, 2123.841, 1489.568, 1369.199, 1344.722]
+   cand_samples_ms [1536.647, 1482.638, 1330.375, 1325.536, 1331.92]
+churn median_speedup 0.9776924088236593 p95_speedup 0.8704186290792185 base_median_ms 4873.910259 base_p95_ms 5463.797595 base_min 4760.066917 base_max 5463.797595 base_cv 5.853569696372565
+   cand_median_ms 4985.116193 cand_p95_ms 5599.501316 cand_min 4865.502427 cand_max 5599.501316 cand_cv 5.881631502634252 digest True
+   base_samples_ms [5463.798, 4873.91, 4925.268, 4760.067, 4773.737]
+   cand_samples_ms [5599.501, 5052.995, 4985.116, 4865.502, 4902.165]
+sanitizer [('boundary', 255, 0, 0.046), ('random', 2750699, 0, 1.322), ('pattern', 88098, 0, 1.368), ('concurrency', 417465, 0, 0.102)]
+fast [('boundary', 255, 0, 0.003), ('random', 2690862, 0, 0.924), ('random', 2792883, 0, 0.911), ('pattern', 88098, 0, 0.611), ('concurrency', 416058, 0, 0.024)]
+warnings []
+=== reference passed True seed 2026122701 rounds 5
+lookup median_speedup 56.316065388236865 p95_speedup 49.58255063526916 base_median_ms 1483.64235 base_p95_ms 2182.899345 base_min 1373.435554 base_max 2182.899345 base_cv 20.710376923046528
+   cand_median_ms 26.344922 cand_p95_ms 29.922671 cand_min 25.737729 cand_max 29.922671 cand_cv 7.731655406481257 digest True
+   base_samples_ms [2182.899, 1483.642, 1373.436, 1490.469, 1455.012]
+   cand_samples_ms [29.923, 29.703, 25.792, 25.738, 26.345]
+churn median_speedup 102.65486360318576 p95_speedup 98.30961504405778 base_median_ms 4871.903639 base_p95_ms 5140.872723 base_min 4802.089066 base_max 5140.872723 base_cv 2.7576163900905044
+   cand_median_ms 47.459063 cand_p95_ms 49.556736 cand_min 44.405755 cand_max 49.556736 cand_cv 4.361261363821818 digest True
+   base_samples_ms [4871.904, 4829.409, 4802.089, 4939.452, 5140.873]
+   cand_samples_ms [47.459, 49.109, 44.406, 46.636, 49.557]
+sanitizer [('boundary', 255, 0, 0.048), ('random', 2750699, 0, 1.112), ('pattern', 88098, 0, 0.47), ('concurrency', 417465, 0, 0.11)]
+fast [('boundary', 255, 0, 0.003), ('random', 2690862, 0, 0.495), ('random', 2792883, 0, 0.479), ('pattern', 88098, 0, 0.096), ('concurrency', 416058, 0, 0.024)]
+warnings []
+TRIAL
+passed True seed 5446729367772030022 rounds 5
+lookup 73.46 70.4 1378.691777 18.767949 16.395970087579393 4.1063038054652425
+churn 277.64 259.82 4935.430205 17.776484 4.696491412180996 3.307038551040779

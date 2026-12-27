@@ -1,0 +1,10 @@
+﻿mkdir -p build
+cc -O2 -std=c11 -Wall -Wextra -Wpedantic -Iinclude src/vm_index.c tests/smoke_test.c -o build/smoke
+./build/smoke
+smoke_test: PASS (73 checks)
+cc -O1 -g -std=c11 -fsanitize=address,undefined -fno-omit-frame-pointer \
+	-fno-sanitize-recover=all -Iinclude src/vm_index.c tests/smoke_test.c \
+	-o build/smoke_san
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
+	./build/smoke_san
+smoke_test: PASS (73 checks)

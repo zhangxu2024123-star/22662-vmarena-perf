@@ -1,0 +1,9 @@
+﻿You are an expert systems programmer solving the VMArena performance-optimization benchmark in this workspace. Read PROBLEM.md, README.md, include/vm_index.h, src/vm_index.c, tests/smoke_test.c and bench/bench.c first.
+
+Implement a substantively faster, fully correct version of the VMA index. Modify only files under src/ (src/vm_index.c and optional src/*.c or src/*.h); include/vm_index.h is frozen. Do not use the network, do not modify tests, bench, Makefile, README, or trial_build.cmd, and do not access paths outside this workspace except that trial_build.cmd is allowed to invoke the installed Visual Studio compiler.
+
+A working Windows build helper is provided: run `cmd /c trial_build.cmd` in this workspace. It compiles all src/*.c with the installed MSVC compiler, builds tests/smoke_test.c and bench/bench.c, and runs the smoke test. You can then run e.g. `build\bench.exe lookup --n 8192 --ops 100000` and `build\bench.exe churn --n 8192 --ops 40000` to check the digest and observe relative timing. The official grader is Linux/GCC with sanitizers, so preserve portable C11 and memory safety; MSVC is only your local correctness aid. You may also read compiler diagnostics and revise. Do not change frozen files to make tests pass.
+
+Use only C11 and pthreads (do not add pthread usage to src unless guarded; the benchmark and verifier are compiled with -pthread on Linux). Preserve the full API semantics, invariants, leak-freedom, and independent-index thread safety. Validate carefully, run smoke and benchmarks, and iterate until your implementation is correct and clearly faster. Do not print secrets.
+
+When finished, leave the optimized source files in place and give a concise summary of the design, expected asymptotic behavior, and the exact verification you ran.

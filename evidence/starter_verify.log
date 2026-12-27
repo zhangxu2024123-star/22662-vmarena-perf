@@ -1,0 +1,23 @@
+report: /tmp/vmi_pkg_22662/22662/evidence/starter_verify.json
+========================================================================
+VMArena verifier vmi-verifier-1.0  submission=/tmp/vmi_pkg_22662/22662/starter
+seed=2026122701 rounds=5
+scope_ok=True header_matches=True modified_frozen=[]
+build_ok=True
+correctness/sanitizer/boundary: ok=True checks=255 fails=0 duration=0.046115s
+correctness/sanitizer/random: ok=True checks=2750699 fails=0 duration=1.322064s
+correctness/sanitizer/pattern: ok=True checks=88098 fails=0 duration=1.36768s
+correctness/sanitizer/concurrency: ok=True checks=417465 fails=0 duration=0.102075s
+correctness/fast/boundary: ok=True checks=255 fails=0 duration=0.002861s
+correctness/fast/random: ok=True checks=2690862 fails=0 duration=0.923509s
+correctness/fast/random: ok=True checks=2792883 fails=0 duration=0.911218s
+correctness/fast/pattern: ok=True checks=88098 fails=0 duration=0.610656s
+correctness/fast/concurrency: ok=True checks=416058 fails=0 duration=0.024088s
+perf/lookup: ok=False digest=True median_speedup=1.1183611145595156 p95_speedup=0.9693622541235335 median_gate=False p95_gate=False
+  baseline median=1489567907ns p95=2123841361ns cv=23.37%
+  candidate median=1331920332ns p95=1536647317ns cv=7.18%
+perf/churn: ok=False digest=True median_speedup=0.9776924088236593 p95_speedup=0.8704186290792185 median_gate=False p95_gate=False
+  baseline median=4873910259ns p95=5463797595ns cv=5.85%
+  candidate median=4985116193ns p95=5599501316ns cv=5.88%
+ERROR: performance gate failed
+PASSED=False
